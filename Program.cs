@@ -32,13 +32,13 @@ var filePairer = new SimilarFilesFilePairer(); //Path.Combine(rootFolder, @"Othe
 
 using var cachingSha256FileHasher = new CachingSha256FileHasher();
 using var imageComparer = new ImageMagickFallbackImageComparer(
-    new ImageMagickFastImageComparer(
-        5e-2,
-        2e-2,
+    new ImageMagickMeanAbsoluteRgbaImageComparer(
+        0.05,
+        0.02,
         ImageMagickImageCache.Instance),
-    new ImageMagickSlowImageComparer(
-        5e-2,
-        2e-2,
+    new ImageMagickPerceptualHashRgbImageComparer(
+        0.05,
+        0.02,
         ImageMagickImageCache.Instance));
 
 //////////var xxx = imageComparer.Compare(
@@ -108,6 +108,12 @@ try
                     //new Regex(Regex.Escape(Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Years\") + @"\d{4}"), RegexOptions.IgnoreCase)),
                 filePairer);
             break;
+
+        case CommandType.FindCroppableImages:
+            // Find croppable images across folders: doesn't really work as colours aren't reported as white. Image colour space?
+            reporter = FindAndReportCroppableImagesAcrossFolders([Path.Combine(rootFolder, @"Other computers\Office PC\Photos")]);
+            break;
+
 
         default:
             throw new ArgumentOutOfRangeException(nameof(commandType));
@@ -185,7 +191,7 @@ static IFileGroupingReporter FindAndReportDuplicatesWithinFolders(
     IReporter reporter)
 {
     return new DuplicatesFileGroupingReporter(
-        new FileFinder(
+        new DefaultFileFinder(
             new FolderFinder(
                 rootFolderPaths,
                 "*",
@@ -206,7 +212,7 @@ static IFileGroupingReporter FindAndReportSimilarFilesInIndividualFolders(
     IFilePairer filePairer)
 {
     return new SimilarFilesFileGroupingReporter(
-        new FileFinder(
+        new DefaultFileFinder(
             new FolderFinder(
                 rootFolderPaths,
                 "*",
@@ -229,7 +235,7 @@ static IFileGroupingReporter FindAndReportSimilarFilesAcrossFolders(
     IFilePairer filePairer)
 {
     return new SimilarFilesFileGroupingReporter(
-        new FileFinder(
+        new DefaultFileFinder(
             new FolderFinder(
                 rootFolderPaths,
                 "*",
@@ -252,7 +258,7 @@ static IFileGroupingReporter FindAndReportDuplicateAcrossFolders(
     IReporter reporter)
 {
     return new DuplicatesFileGroupingReporter(
-        new FileFinder(
+        new DefaultFileFinder(
             new FolderFinder(
                 rootFolderPaths,
                 "*",
@@ -263,4 +269,19 @@ static IFileGroupingReporter FindAndReportDuplicateAcrossFolders(
         NoopFileGrouper.Instance,
         fileHasher,
         reporter);
+}
+
+static IFileGroupingReporter FindAndReportCroppableImagesAcrossFolders(string[] rootFolderPaths)
+{
+    return new FileGroupingReporter(
+        new CroppableImageFileFinder(
+            new FolderFinder(
+                rootFolderPaths,
+                "*",
+                true),
+            fileFindIsRecursive,
+            fileFindFileSpec,
+            new FileExtensionFileExcluder([".ini"])),
+        NoopFileGrouper.Instance,
+        DefaultReporter.Instance);
 }

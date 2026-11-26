@@ -102,29 +102,29 @@ internal class SimilarImagesFileGrouper(
                             return (f, await imageComparer.CompareAsync(fileInfo1.FullName, f.FullName, cancellationToken));
                         });
 
-                var similarFiles = Task.WhenAll(similarFileTasks).GetAwaiter().GetResult()
+                var similarities = Task.WhenAll(similarFileTasks).GetAwaiter().GetResult()
                         .Where(x => x.Item2.Type.ImagesMatch())
                         .Select(x => new FileInfo2Tuple(fileInfo1, x.f, x.Item2))
                         .ToArray();
 
-                if (similarFiles.Length == 0)
+                if (similarities.Length == 0)
                 {
                     continue;
                 }
 
-                foreach (var similarFile in similarFiles)
+                foreach (var similarFile in similarities)
                 {
                     for (var i = 0; i < similarFile.Length; i++)
                     {
                         filesToIgnore.AddOrUpdate(similarFile[i].FullName, _ => 0, (_, _) => 0);
                     }
-
-                    var grouping = new SimilarFileInfoGrouping(
-                        FileInfoGroupingKey.Extend(key, fileInfo1.Name),
-                        [similarFile]);
-                    RaiseFileGroupingHit(grouping);
-                    result.Add(grouping);
                 }
+
+                var grouping = new SimilarFileInfoGrouping(
+                        FileInfoGroupingKey.Extend(key, fileInfo1.Name),
+                        similarities);
+                RaiseFileGroupingHit(grouping);
+                result.Add(grouping);
             }
             
             return result.ToArray();

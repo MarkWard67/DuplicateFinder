@@ -8,5 +8,7 @@ internal enum CommandType
     FindDuplicatesAcrossFolders,
     FindSimilarFilesAcrossFolders,
 
-    DeleteSimilarFilesWithinSpecificFolders
+    DeleteSimilarFilesWithinSpecificFolders,
+
+    FindCroppableImages
 }

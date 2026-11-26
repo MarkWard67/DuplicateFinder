@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Collections.Concurrent;
+using System.Text;
 using System.Text.RegularExpressions;
 using DuplicateFinder.Files.FileGroupings;
 
@@ -60,14 +61,16 @@ internal class EraseFilesReporter : DefaultReporter
                 filesNamesToKeep.Add(lastFileToDelete);
             }
 
-            var verbs = new Dictionary<string, string>();
+            var verbs = new ConcurrentDictionary<string, string>();
             foreach (var fileInfoTuple in fileGrouping)
             {
                 foreach (var fileInGroup in fileInfoTuple)
                 {
-                    verbs.Add(
+                    var verb = filesNamesToDelete.Contains(fileInGroup.FullName) ? "@ERASE " : "@REM ";
+                    verbs.AddOrUpdate(
                         fileInGroup.FullName,
-                        filesNamesToDelete.Contains(fileInGroup.FullName) ? "@ERASE " : "@REM ");
+                        _ => verb,
+                        (k,v) => v == "@ERASE" ? v : verb);
                 }
             }
 

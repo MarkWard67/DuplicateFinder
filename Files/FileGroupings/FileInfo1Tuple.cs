@@ -4,7 +4,8 @@ namespace DuplicateFinder.Files.FileGroupings;
 
 internal record FileInfo1Tuple : FileInfoNTuple
 {
-    public FileInfo1Tuple(FileInfo FileInfo1,
+    public FileInfo1Tuple(
+        FileInfo FileInfo1,
         ICsvReportable? Properties = null) : base([FileInfo1], Properties)
     {
         this.FileInfo1 = FileInfo1;

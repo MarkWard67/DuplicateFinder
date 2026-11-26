@@ -1,25 +1,12 @@
-﻿using DuplicateFinder.Caches;
-using ImageMagick;
-
-namespace DuplicateFinder.ImageComparers;
+﻿namespace DuplicateFinder.ImageComparers;
 
 internal class ImageMagickFallbackImageComparer(
     ImageMagickImageComparer fastComparer,
     ImageMagickImageComparer slowComparer)
     : IImageComparer
 {
-    private readonly ImageMagickFastImageComparer _fastComparer = (ImageMagickFastImageComparer)fastComparer;
-    private readonly ImageMagickSlowImageComparer _slowComparer = (ImageMagickSlowImageComparer)slowComparer;
-
-    private ImageMagickFallbackImageComparer(
-        double maxDistortionSameFileName,
-        double maxDistortionDifferentFileNames,
-        ICache<string, MagickImage> cache)
-    : this(
-        new ImageMagickFastImageComparer(maxDistortionSameFileName, maxDistortionDifferentFileNames, cache),
-        new ImageMagickSlowImageComparer(maxDistortionSameFileName, maxDistortionDifferentFileNames, cache))
-    {
-    }
+    private readonly ImageMagickMeanAbsoluteRgbaImageComparer _fastComparer = (ImageMagickMeanAbsoluteRgbaImageComparer)fastComparer;
+    private readonly ImageMagickPerceptualHashRgbImageComparer _slowComparer = (ImageMagickPerceptualHashRgbImageComparer)slowComparer;
 
     public void Dispose()
     {
@@ -37,8 +24,8 @@ internal class ImageMagickFallbackImageComparer(
 
         var baseName1 = Path.GetFileNameWithoutExtension(image1FullName);
         var baseName2 = Path.GetFileNameWithoutExtension(image2FullName);
-        if (baseName1.Contains(baseName2, StringComparison.OrdinalIgnoreCase) ||
-            baseName2.Contains(baseName1, StringComparison.OrdinalIgnoreCase))
+        if ((baseName2.Length > 3 && baseName1.Contains(baseName2, StringComparison.OrdinalIgnoreCase)) ||
+            (baseName1.Length > 3 && baseName2.Contains(baseName1, StringComparison.OrdinalIgnoreCase)))
         {
             return await _slowComparer.CompareAsync(image1FullName, image2FullName, cancellationToken);
         }

@@ -3,7 +3,7 @@ using ImageMagick;
 
 namespace DuplicateFinder.ImageComparers;
 
-internal class ImageMagickSlowImageComparer(
+internal class ImageMagickPerceptualHashRgbImageComparer(
     double maxDistortionSameFileName,
     double maxDistortionDifferentFileNames,
     ICache<string, MagickImage> cache)

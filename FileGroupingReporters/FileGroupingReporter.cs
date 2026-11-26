@@ -5,13 +5,13 @@ using DuplicateFinder.Reporters;
 
 namespace DuplicateFinder.FileGroupingReporters;
 
-internal abstract class FileGroupingReporter : IFileGroupingReporter
+internal class FileGroupingReporter : IFileGroupingReporter
 {
     private readonly IFileFinder _fileFinder;
     private readonly IFileGrouper _fileGrouper;
     private readonly IReporter _reporter;
 
-    protected FileGroupingReporter(
+    public FileGroupingReporter(
         IFileFinder fileFinder,
         IFileGrouper fileGrouper,
         IReporter reporter)

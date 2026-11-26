@@ -3,7 +3,7 @@ using DuplicateFinder.Folders.FolderFinders;
 
 namespace DuplicateFinder.Files.FileFinders;
 
-internal class FileFinder(
+internal class DefaultFileFinder(
     IFolderFinder folderFinder,
     bool recursive = false,
     string fileSpecification = "*",
