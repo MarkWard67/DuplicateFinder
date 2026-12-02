@@ -8,8 +8,6 @@ internal class FileNameFileGrouper : IFileGrouper
     {
     }
 
-    public static FileNameFileGrouper Instance = new();
-
     public IEnumerable<IFileInfoGrouping> GroupFiles(
         IEnumerable<FileInfo> fileInfos,
         FileInfoGroupingKey? key = null)

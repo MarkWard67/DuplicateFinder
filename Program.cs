@@ -11,16 +11,14 @@ using DuplicateFinder.Folders;
 using DuplicateFinder.Folders.FolderFinders;
 using DuplicateFinder.ImageComparers;
 using DuplicateFinder.Reporters;
+using ImageMagick;
 using TextCopy;
 using SimilarFilesFilePairer = DuplicateFinder.Files.FilePairers.SimilarFilesFilePairer;
 
-//////////var fileFinder = new FileFinder(
-//////////    new FolderFinder(@"G:\Other computers\Office PC\Photos", "*", true));
-//////////var files = fileFinder.FindFiles();
-//////////var grouper = FileNameFileGrouper.Instance;
-//////////var groupedFiles = grouper.GroupFiles(files).Where(x => x.Count() > 1).ToArray();
-//////////var rep = DefaultReporter.Instance;
-//////////var xxx = rep.Report(groupedFiles);
+using var img = new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg");
+img.ColorSpace = ColorSpace.Gray;
+img.Scale(16, 16);
+img.Write(@"C:\temp\output.jpg");
 
 const string rootFolder = @"G:\";
 const bool fileFindIsRecursive = false;
@@ -198,7 +196,7 @@ static IFileGroupingReporter FindAndReportDuplicatesWithinFolders(
                 true),
             fileFindIsRecursive,
             fileFindFileSpec,
-            new FileExtensionFileExcluder([".ini"])),
+            new FileExtensionFileExcluder(".ini")),
         new DirectoryNameFileGrouper(),
         fileHasher,
         reporter);
@@ -219,7 +217,7 @@ static IFileGroupingReporter FindAndReportSimilarFilesInIndividualFolders(
                 true),
             fileFindIsRecursive,
             fileFindFileSpec,
-            new FileExtensionFileExcluder([".ini"])),
+            new FileExtensionFileExcluder(".ini")),
         new DirectoryNameFileGrouper(),
         fileHasher,
         imageComparer,
@@ -243,7 +241,7 @@ static IFileGroupingReporter FindAndReportSimilarFilesAcrossFolders(
             fileFindIsRecursive,
             fileFindFileSpec,
             new AggregateFileExcluder(
-                new FileExtensionFileExcluder([".ini"]),
+                new FileExtensionFileExcluder(".ini"),
                 new FileNameFileExcluder("Report.jpg", "Report 1.jpg"))),
         NoopFileGrouper.Instance,
         fileHasher,
@@ -265,7 +263,7 @@ static IFileGroupingReporter FindAndReportDuplicateAcrossFolders(
                 true),
             fileFindIsRecursive,
             fileFindFileSpec,
-            new FileExtensionFileExcluder([".ini"])),
+            new FileExtensionFileExcluder(".ini")),
         NoopFileGrouper.Instance,
         fileHasher,
         reporter);
@@ -281,7 +279,7 @@ static IFileGroupingReporter FindAndReportCroppableImagesAcrossFolders(string[] 
                 true),
             fileFindIsRecursive,
             fileFindFileSpec,
-            new FileExtensionFileExcluder([".ini"])),
+            new FileExtensionFileExcluder(".ini")),
         NoopFileGrouper.Instance,
         DefaultReporter.Instance);
 }

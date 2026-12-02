@@ -46,8 +46,6 @@ internal record FileInfoGrouping : IFileInfoGrouping
         _fileInfoTuples = [];
     }
 
-    public int Count => _fileInfoTuples.Count;
-
     public IEnumerator<IFileInfoTuple> GetEnumerator()
     {
         return _fileInfoTuples.GetEnumerator();

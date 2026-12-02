@@ -15,13 +15,6 @@ internal class IdenticalFileInfoGroupingFactory : IFileInfoGroupingFactory
         return new IdenticalFileInfoGrouping(key ?? new FileInfoGroupingKey(), fileInfos);
     }
 
-    public IFileInfoGrouping CreateFileInfoGrouping(
-        IEnumerable<IFileInfoTuple> fileInfoTuples,
-        FileInfoGroupingKey? key = null)
-    {
-        return new IdenticalFileInfoGrouping(key ?? new FileInfoGroupingKey(), fileInfoTuples);
-    }
-
     public IFileInfoGrouping CreateFileInfoGrouping(IFileInfoGrouping fileInfoGrouping)
     {
         if (fileInfoGrouping.Count() > 1 && fileInfoGrouping.All(x => x is FileInfo1Tuple))

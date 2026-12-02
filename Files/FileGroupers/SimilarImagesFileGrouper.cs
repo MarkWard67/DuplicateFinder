@@ -48,7 +48,6 @@ internal class SimilarImagesFileGrouper(
 
             RaiseProgressUpdate($"Seeking duplicates for grouping {key?.ToString() ?? "unnamed"}...");
             var duplicates = _duplicateFileGrouper.GroupFiles(fileInfoArray)
-                //////////.Where(x => x.Count > 1)
                 .ToArray();
             
             RaiseFileGroupingHits(duplicates);

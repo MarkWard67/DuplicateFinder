@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using DuplicateFinder.Reporters;
+﻿using DuplicateFinder.Reporters;
 
 namespace DuplicateFinder.ImageComparers;
 

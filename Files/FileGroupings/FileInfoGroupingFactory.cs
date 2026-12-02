@@ -18,16 +18,6 @@ internal class FileInfoGroupingFactory : IFileInfoGroupingFactory
             fileInfos);
     }
 
-    public IFileInfoGrouping CreateFileInfoGrouping(
-        IEnumerable<IFileInfoTuple> fileInfoTuples,
-        FileInfoGroupingKey? key = null)
-    {
-        return new FileInfoGrouping(
-            FileInfoGroupingType.None,
-            key,
-            fileInfoTuples);
-    }
-
     public IFileInfoGrouping CreateFileInfoGrouping(IFileInfoGrouping fileInfoGrouping)
     {
         return fileInfoGrouping;

@@ -8,11 +8,6 @@ internal abstract class Cache<TKey, TValue>(ISemaphoreCache<TKey> semaphoreCache
 {
     private readonly MemoryCache _cache = new(new MemoryCacheOptions());
 
-    //////////protected Cache(SemaphoreSlim semaphore)
-    //////////{
-    //////////    _semaphoreCache  = new DegenerateSemaphoreCache(semaphore);
-    //////////}
-
     public void Dispose()
     {
         semaphoreCache.Dispose();
