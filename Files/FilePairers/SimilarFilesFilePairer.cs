@@ -13,13 +13,18 @@ internal class SimilarFilesFilePairer : FilePairer
         ];
     }
 
-    public SimilarFilesFilePairer(string redundantFilesFolderPath)
-        : base(redundantFilesFolderPath)
+    public SimilarFilesFilePairer(params IEnumerable<object> redundantFolderSpecs)
+        : this(redundantFolderSpecs.ToList())
+    {
+    }
+
+    private SimilarFilesFilePairer(List<object> redundantFolderSpecs)
+        : base(redundantFolderSpecs)
     {
         _filePairers =
         [
-            new FileNameFilePairer(redundantFilesFolderPath),
-            new FilePartialNameFilePairer(redundantFilesFolderPath)
+            new FileNameFilePairer(redundantFolderSpecs),
+            new FilePartialNameFilePairer(redundantFolderSpecs)
         ];
     }
 
@@ -58,7 +63,7 @@ internal class SimilarFilesFilePairer : FilePairer
             fileInfoArray = fileInfoArray.Where(x => !fileNamesToIgnore.Contains(x.FullName)).ToArray();
         }
 
-        result.AddRange(base.PairFiles(fileInfoArray));
+        //////////result.AddRange(base.PairFiles(fileInfoArray));
         return result;
     }
 

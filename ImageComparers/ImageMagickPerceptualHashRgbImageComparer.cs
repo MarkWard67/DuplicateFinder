@@ -58,6 +58,14 @@ internal class ImageMagickPerceptualHashRgbImageComparer(
         }
     }
 
+    protected override async Task<bool> CanCompareAsync(
+        string image1FullName,
+        string image2FullName,
+        CancellationToken cancellationToken)
+    {
+        return await Task.FromResult(FileNamesAreNested(image1FullName, image2FullName));
+    }
+
     private class PerceptualHashCache()
         : Cache<string, IPerceptualHash>(new SemaphoreSlimCache<string>());
 }

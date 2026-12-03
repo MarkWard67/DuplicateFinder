@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using DuplicateFinder.Files.FileExcluders;
+using DuplicateFinder.Files.FileIncluders;
 using DuplicateFinder.Folders.FolderFinders;
 using ImageMagick;
 
@@ -7,19 +8,20 @@ namespace DuplicateFinder.Files.FileFinders;
 
 internal class CroppableImageFileFinder(
     IFolderFinder folderFinder,
-    bool recursive = false,
-    string fileSpecification = "*",
+    IFileIncluder fileIncluder,
     IFileExcluder? fileExcluder = null)
     : IFileFinder
 {
     public FileInfo[] FindFiles()
     {
         var folders = folderFinder.FindFolders();
-        var searchOption = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
 
         var fileInfos = folders
-            .SelectMany(dir => dir.GetFiles(fileSpecification, searchOption))
+            .SelectMany(dir => dir.EnumerateFiles(
+                "*",
+                new EnumerationOptions { RecurseSubdirectories = false }))
             .Where(f => !f.Attributes.HasFlag(FileAttributes.Directory)
+                        && fileIncluder.IncludeFile(f)
                         && (fileExcluder == null || !fileExcluder.ExcludeFile(f)))
             .OrderBy(x => x.FullName)
             .ToArray();
@@ -28,7 +30,7 @@ internal class CroppableImageFileFinder(
 
         var croppableFileInfos = fileInfos
             .AsParallel()
-            .WithDegreeOfParallelism(5)
+            .WithDegreeOfParallelism(Environment.ProcessorCount)
             .Select(x => new { FileInfo = x, Image = CreateImage(x.FullName) })
             .Where(x => x.Image != null)
             .Select(x =>

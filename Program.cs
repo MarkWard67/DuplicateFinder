@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.ComponentModel;
+using System.Text.RegularExpressions;
 using DuplicateFinder;
 using DuplicateFinder.FileGroupingReporters;
 using DuplicateFinder.Files;
@@ -6,38 +7,70 @@ using DuplicateFinder.Files.FileExcluders;
 using DuplicateFinder.Files.FileFinders;
 using DuplicateFinder.Files.FileGroupers;
 using DuplicateFinder.Files.FileHashers;
+using DuplicateFinder.Files.FileIncluders;
 using DuplicateFinder.Files.FilePairers;
 using DuplicateFinder.Folders;
 using DuplicateFinder.Folders.FolderFinders;
 using DuplicateFinder.ImageComparers;
 using DuplicateFinder.Reporters;
-using ImageMagick;
 using TextCopy;
-using SimilarFilesFilePairer = DuplicateFinder.Files.FilePairers.SimilarFilesFilePairer;
 
-using var img = new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg");
-img.ColorSpace = ColorSpace.Gray;
-img.Scale(16, 16);
-img.Write(@"C:\temp\output.jpg");
+//////////using var img = new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg");
+//////////img.ColorSpace = ColorSpace.Gray;
+//////////img.Scale(new MagickGeometry(16, 25) { FillArea = false, IgnoreAspectRatio = false });
+//////////img.Write(@"C:\temp\output.jpg");
+
+//////////var comparer = new ImageMagickCustomPerceptualHashImageComparer(
+//////////    0.05,
+//////////    0.02,
+//////////    new ImageMagickImageCache());
+//////////var bbb = comparer.CompareAsync(
+//////////    @"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg",
+//////////    @"c:\temp\2016-02-21 12-19-03.jpg",
+//////////    CancellationToken.None);
 
 const string rootFolder = @"G:\";
-const bool fileFindIsRecursive = false;
-const string fileFindFileSpec = "*";
 
 var commandType = GetCommandType();
 
-var filePairer = new SimilarFilesFilePairer(); //Path.Combine(rootFolder, @"Other computers\Office PC\Photos\From Google Photos 20261001"));
+var folderFinder = new FolderFinder(
+    [Path.Combine(rootFolder, @"Other computers\Office PC")],
+    "*",
+    true);
+var fileIncluder = new FileExtensionFileIncluder(".jpg", ".png", ".gif", ".dng");
+var fileExcluder = new FileNameFileExcluder(
+    "Report.jpg",
+    "Report 1.jpg",
+    "Castlerigg.JPG",
+    "castlerigg panorama.JPG",
+    "Castlerigg Stones.jpg");
+
+using var filePairer = new SimilarFilesFilePairer();
+
+//    using var filePairer = new SimilarFilesFilePairer(
+//    Path.Combine(rootFolder, @"Other computers\Office PC\Photos\From Google Photos 20261001"),
+//    Path.Combine(rootFolder, @"Other computers\Office PC\Photos\__MISCELLANEOUS"),
+//    Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Friends and Family\Eileen 80"),
+//    Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Printed"),
+//    EndsWithAYear());
 
 using var cachingSha256FileHasher = new CachingSha256FileHasher();
+using var imageCache = new ImageMagickImageCache();
 using var imageComparer = new ImageMagickFallbackImageComparer(
+[
     new ImageMagickMeanAbsoluteRgbaImageComparer(
         0.05,
         0.02,
-        ImageMagickImageCache.Instance),
-    new ImageMagickPerceptualHashRgbImageComparer(
+        imageCache),
+    //////////new ImageMagickPerceptualHashRgbImageComparer(
+    //////////    0.05,
+    //////////    0.02,
+    //////////    imageCache),
+    new ImageMagickCustomPerceptualHashImageComparer(
         0.05,
         0.02,
-        ImageMagickImageCache.Instance));
+        new ImageMagickImageCache()) // Separate cache for this comparer as it uses a different color space and scaling
+]);
 
 //////////var xxx = imageComparer.Compare(
 //////////@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19.jpg",
@@ -55,61 +88,46 @@ try
 
         case CommandType.FindDuplicatesWithinFolders:
             // Handle finding duplicates in individual folders
-            reporter = FindAndReportDuplicatesWithinFolders(
-                cachingSha256FileHasher,
-                [Path.Combine(rootFolder, @"Other computers\Office PC")],
-                DefaultReporter.Instance);
+            reporter = FindAndReportDuplicatesWithinFolders(folderFinder, fileIncluder, cachingSha256FileHasher, DefaultReporter.Instance);
             break;
 
         case CommandType.FindSimilarFilesWithinFolders:
             // Handle finding similar files in individual folders
-            reporter = FindAndReportSimilarFilesInIndividualFolders(
-                cachingSha256FileHasher,
-                imageComparer,
-                [Path.Combine(rootFolder, @"Other computers\Office PC")],
-                DefaultReporter.Instance,
-                filePairer);
+            reporter = FindAndReportSimilarFilesInIndividualFolders(folderFinder, fileIncluder, filePairer, cachingSha256FileHasher, imageComparer, DefaultReporter.Instance);
             break;
 
         case CommandType.FindDuplicatesAcrossFolders:
             // Handle finding duplicates across folder structures
-            reporter = FindAndReportDuplicateAcrossFolders(
-                cachingSha256FileHasher,
-                [Path.Combine(rootFolder, @"Other computers\Office PC")],
-                DefaultReporter.Instance);
+            reporter = FindAndReportDuplicateAcrossFolders(folderFinder, fileIncluder, cachingSha256FileHasher, DefaultReporter.Instance);
             break;
 
         case CommandType.FindSimilarFilesAcrossFolders:
             // Handle finding similar files across folder structures
-            reporter = FindAndReportSimilarFilesAcrossFolders(
-                cachingSha256FileHasher,
-                imageComparer,
-                [Path.Combine(rootFolder, @"Other computers\Office PC")],
-                DefaultReporter.Instance,
-                filePairer);
+            reporter = FindAndReportSimilarFilesAcrossFolders(folderFinder, fileIncluder, fileExcluder, filePairer, cachingSha256FileHasher, imageComparer, DefaultReporter.Instance);
             break;
 
         case CommandType.DeleteSimilarFilesWithinSpecificFolders:
             // Delete duplicate files and similar files within specific folders
             // If the files to which they are similar are in a different folder.
-            reporter = FindAndReportSimilarFilesAcrossFolders(
-                cachingSha256FileHasher,
-                imageComparer,
-                [Path.Combine(rootFolder, @"Other computers\Office PC")],
-                new EraseFilesReporter(
-                    Path.Combine(rootFolder, @"Other computers\Office PC\Photos\From Google Photos 20261001"),
-                    Path.Combine(rootFolder, @"Other computers\Office PC\Photos\__MISCELLANEOUS"),
-                    Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Friends and Family\Eileen 80"),
-                    Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Printed"),
-                    new Regex(@"\d{4}$", RegexOptions.IgnoreCase)),
-                    //new Regex(Regex.Escape(Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Friends and Family\") + @"\d{4}"), RegexOptions.IgnoreCase),
+            reporter = FindAndReportSimilarFilesAcrossFolders(//new Regex(Regex.Escape(Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Friends and Family\") + @"\d{4}"), RegexOptions.IgnoreCase),
                     //new Regex(Regex.Escape(Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Years\") + @"\d{4}"), RegexOptions.IgnoreCase)),
-                filePairer);
+                    folderFinder,
+                    fileIncluder,
+                    fileExcluder,
+                    filePairer,
+                    cachingSha256FileHasher,
+                    imageComparer,
+                    new EraseFilesReporter(
+                        Path.Combine(rootFolder, @"Other computers\Office PC\Photos\From Google Photos 20261001"),
+                        Path.Combine(rootFolder, @"Other computers\Office PC\Photos\__MISCELLANEOUS"),
+                        Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Friends and Family\Eileen 80"),
+                        Path.Combine(rootFolder, @"Other computers\Office PC\Photos\Printed"),
+                        EndsWithAYear()));
             break;
 
         case CommandType.FindCroppableImages:
             // Find croppable images across folders: doesn't really work as colours aren't reported as white. Image colour space?
-            reporter = FindAndReportCroppableImagesAcrossFolders([Path.Combine(rootFolder, @"Other computers\Office PC\Photos")]);
+            reporter = FindAndReportCroppableImagesAcrossFolders(folderFinder, fileIncluder);
             break;
 
 
@@ -128,7 +146,15 @@ try
         return 1;
     }
 
-    ClipboardService.SetText(report);
+    try
+    {
+        ClipboardService.SetText(report);
+    }
+    catch (Win32Exception)
+    {
+        // Computer is asleep
+    }
+
     Console.WriteLine(report);
 }
 finally
@@ -137,6 +163,11 @@ finally
 }
 
 return 0;
+
+static Regex EndsWithAYear()
+{
+    return new Regex(@"\d{4}$", RegexOptions.IgnoreCase);
+}
 
 static void OnSubReportAvailable(object? sender, SubReportEventArgs e)
 {
@@ -184,40 +215,32 @@ static void ExtractZipFiles(string zipFileSpec)
 }
 
 static IFileGroupingReporter FindAndReportDuplicatesWithinFolders(
+    IFolderFinder folderFinder,
+    IFileIncluder fileIncluder,
     IFileHasher fileHasher,
-    string[] rootFolderPaths,
     IReporter reporter)
 {
     return new DuplicatesFileGroupingReporter(
         new DefaultFileFinder(
-            new FolderFinder(
-                rootFolderPaths,
-                "*",
-                true),
-            fileFindIsRecursive,
-            fileFindFileSpec,
-            new FileExtensionFileExcluder(".ini")),
+            folderFinder,
+            fileIncluder),
         new DirectoryNameFileGrouper(),
         fileHasher,
         reporter);
 }
 
 static IFileGroupingReporter FindAndReportSimilarFilesInIndividualFolders(
+    IFolderFinder folderFinder,
+    IFileIncluder fileIncluder,
+    IFilePairer filePairer,
     IFileHasher fileHasher,
     IImageComparer imageComparer,
-    string[] rootFolderPaths,
-    IReporter reporter,
-    IFilePairer filePairer)
+    IReporter reporter)
 {
     return new SimilarFilesFileGroupingReporter(
         new DefaultFileFinder(
-            new FolderFinder(
-                rootFolderPaths,
-                "*",
-                true),
-            fileFindIsRecursive,
-            fileFindFileSpec,
-            new FileExtensionFileExcluder(".ini")),
+            folderFinder,
+            fileIncluder),
         new DirectoryNameFileGrouper(),
         fileHasher,
         imageComparer,
@@ -226,23 +249,18 @@ static IFileGroupingReporter FindAndReportSimilarFilesInIndividualFolders(
 }
 
 static IFileGroupingReporter FindAndReportSimilarFilesAcrossFolders(
-    IFileHasher fileHasher,
+    IFolderFinder folderFinder,
+    IFileIncluder fileIncluder,
+    IFileExcluder fileExcluder,
+    IFilePairer filePairer, IFileHasher fileHasher,
     IImageComparer imageComparer,
-    string[] rootFolderPaths,
-    IReporter reporter,
-    IFilePairer filePairer)
+    IReporter reporter)
 {
     return new SimilarFilesFileGroupingReporter(
         new DefaultFileFinder(
-            new FolderFinder(
-                rootFolderPaths,
-                "*",
-                true),
-            fileFindIsRecursive,
-            fileFindFileSpec,
-            new AggregateFileExcluder(
-                new FileExtensionFileExcluder(".ini"),
-                new FileNameFileExcluder("Report.jpg", "Report 1.jpg"))),
+            folderFinder,
+            fileIncluder,
+            fileExcluder),
         NoopFileGrouper.Instance,
         fileHasher,
         imageComparer,
@@ -251,35 +269,28 @@ static IFileGroupingReporter FindAndReportSimilarFilesAcrossFolders(
 }
 
 static IFileGroupingReporter FindAndReportDuplicateAcrossFolders(
+    IFolderFinder folderFinder,
+    IFileIncluder fileIncluder,
     IFileHasher fileHasher,
-    string[] rootFolderPaths,
     IReporter reporter)
 {
     return new DuplicatesFileGroupingReporter(
         new DefaultFileFinder(
-            new FolderFinder(
-                rootFolderPaths,
-                "*",
-                true),
-            fileFindIsRecursive,
-            fileFindFileSpec,
-            new FileExtensionFileExcluder(".ini")),
+            folderFinder,
+            fileIncluder),
         NoopFileGrouper.Instance,
         fileHasher,
         reporter);
 }
 
-static IFileGroupingReporter FindAndReportCroppableImagesAcrossFolders(string[] rootFolderPaths)
+static IFileGroupingReporter FindAndReportCroppableImagesAcrossFolders(
+    IFolderFinder folderFinder,
+    IFileIncluder fileIncluder)
 {
     return new FileGroupingReporter(
         new CroppableImageFileFinder(
-            new FolderFinder(
-                rootFolderPaths,
-                "*",
-                true),
-            fileFindIsRecursive,
-            fileFindFileSpec,
-            new FileExtensionFileExcluder(".ini")),
+            folderFinder,
+            fileIncluder),
         NoopFileGrouper.Instance,
         DefaultReporter.Instance);
 }

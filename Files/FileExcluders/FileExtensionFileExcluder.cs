@@ -1,14 +1,14 @@
 ﻿namespace DuplicateFinder.Files.FileExcluders;
 
 internal class FileExtensionFileExcluder(params IEnumerable<string> fileExtensions)
-    : IFileExcluder
+    : FileExcluder
 {
     private readonly HashSet<string> _fileExtensions = fileExtensions
         .Distinct(StringComparer.InvariantCultureIgnoreCase)
         .ToHashSet(StringComparer.InvariantCultureIgnoreCase);
 
-    public bool ExcludeFile(FileInfo fileInfo)
+    public override bool ExcludeFile(FileInfo fileInfo)
     {
-        return _fileExtensions.Contains(fileInfo.Extension);
+        return base.ExcludeFile(fileInfo) || _fileExtensions.Contains(fileInfo.Extension);
     }
 }

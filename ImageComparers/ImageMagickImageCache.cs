@@ -5,16 +5,8 @@ using Microsoft.Extensions.Primitives;
 
 namespace DuplicateFinder.ImageComparers;
 
-internal class ImageMagickImageCache : Cache<string, MagickImage>
+internal class ImageMagickImageCache() : Cache<string, MagickImage>(new SemaphoreSlimCache<string>())
 {
-    private ImageMagickImageCache()
-        : base(
-            new SemaphoreSlimCache<string>())
-    {
-    }
-
-    public static ImageMagickImageCache Instance { get; } = new();
-
     protected override MemoryCacheEntryOptions CacheEntryOptionsFactory(CancellationToken cancellationToken)
     {
         return new MemoryCacheEntryOptions()

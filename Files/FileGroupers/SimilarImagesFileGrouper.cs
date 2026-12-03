@@ -59,6 +59,10 @@ internal class SimilarImagesFileGrouper(
                     .Distinct()
                     .Select(x => new KeyValuePair<string, byte>(x, 0)));
 
+            fileInfoArray = fileInfoArray
+                .Where(x => !filesToIgnore.ContainsKey(x.FullName))
+                .ToArray();
+
             var pairings = filePairer
                 .PairFiles(fileInfoArray)
                 .OrderByDescending(x => x.PairedFileInfos.Length)
@@ -73,15 +77,19 @@ internal class SimilarImagesFileGrouper(
             var pairingIndex = 0;
             foreach (var (fileInfo1, potentialFileInfo2) in pairings)
             {
-                pairingIndex++;
-                if (pairingIndex < 10 || pairingIndex % 10 == 0)
-                {
-                    RaiseProgressUpdate($"Pairing {pairingIndex} of {pairings.Length} ({fileInfo1.FullName} -> {potentialFileInfo2.Length})");
-                }
-
                 if (filesToIgnore.ContainsKey(fileInfo1.FullName))
                 {
                     continue;
+                }
+
+                pairingIndex++;
+                if (pairingIndex < 10)
+                {
+                    RaiseProgressUpdate($"Pairing {pairingIndex} of {pairings.Length} ({fileInfo1.FullName} -> {potentialFileInfo2.Length})");
+                }
+                else if (pairingIndex % 10 == 0)
+                {
+                    RaiseProgressUpdate($"Pairing {pairingIndex} of {pairings.Length}");
                 }
 
                 var cancellationTokenSource = new CancellationTokenSource();
@@ -111,11 +119,11 @@ internal class SimilarImagesFileGrouper(
                     continue;
                 }
 
-                foreach (var similarFile in similarities)
+                foreach (var similarity in similarities)
                 {
-                    for (var i = 0; i < similarFile.Length; i++)
+                    foreach (var similarFile in similarity)
                     {
-                        filesToIgnore.AddOrUpdate(similarFile[i].FullName, _ => 0, (_, _) => 0);
+                        filesToIgnore.TryAdd(similarFile.FullName, 0);
                     }
                 }
 

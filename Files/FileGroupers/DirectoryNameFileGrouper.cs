@@ -14,7 +14,9 @@ internal class DirectoryNameFileGrouper : IFileGrouper
             key);
     }
 
-    public IEnumerable<IFileInfoGrouping> GroupFiles(IEnumerable<FileInfo> fileInfos, IFileInfoGroupingFactory groupingFactory,
+    public IEnumerable<IFileInfoGrouping> GroupFiles(
+        IEnumerable<FileInfo> fileInfos,
+        IFileInfoGroupingFactory groupingFactory,
         FileInfoGroupingKey? key = null)
     {
         var result = fileInfos

@@ -6,8 +6,8 @@ internal class FileNameFilePairer : FilePairer
     {
     }
 
-    public FileNameFilePairer(string redundantFilesFolderPath)
-        : base(redundantFilesFolderPath)
+    public FileNameFilePairer(params IEnumerable<object> redundantFolderSpecs)
+        : base(redundantFolderSpecs)
     {
     }
 

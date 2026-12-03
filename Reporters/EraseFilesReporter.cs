@@ -70,7 +70,7 @@ internal class EraseFilesReporter : DefaultReporter
                     verbs.AddOrUpdate(
                         fileInGroup.FullName,
                         _ => verb,
-                        (k,v) => v == "@ERASE" ? v : verb);
+                        (_,v) => v == "@ERASE" ? v : verb);
                 }
             }
 

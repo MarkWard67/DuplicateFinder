@@ -42,15 +42,10 @@ internal class AggregateFileGrouper : ISlowFileGrouper
         IFileInfoGroupingFactory groupingFactoryOverride,
         FileInfoGroupingKey? key = null)
     {
-        var result = new List<IFileInfoGrouping>
-        {
-            new FileInfoGrouping(
-                FileInfoGroupingType.None,
-                key,
-                fileInfos)
-        };
+        var noopGrouper = NoopFileGrouper.Instance;
+        var result = noopGrouper.GroupFiles(fileInfos, key);
 
-        foreach (var fileGrouper in _fileGroupers)
+        foreach (var fileGrouper in _fileGroupers.SkipWhile(x => x is NoopFileGrouper))
         {
             var ret = new List<IFileInfoGrouping>();
             foreach (var grouping in result)

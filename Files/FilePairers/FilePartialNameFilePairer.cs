@@ -11,8 +11,8 @@ internal partial class FilePartialNameFilePairer : FilePairer
     {
     }
 
-    public FilePartialNameFilePairer(string redundantFilesFolderPath)
-        : base(redundantFilesFolderPath)
+    public FilePartialNameFilePairer(params IEnumerable<object> redundantFolderSpecs)
+        : base(redundantFolderSpecs)
     {
     }
 

@@ -1,27 +1,48 @@
-﻿namespace DuplicateFinder.Files.FilePairers;
+﻿using System.Text.RegularExpressions;
+
+namespace DuplicateFinder.Files.FilePairers;
 
 internal abstract class FilePairer : IFilePairer
 {
-    private readonly string? _redundantFilesFolderPath;
+    private readonly HashSet<string> _redundantFolderPaths = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Regex> _redundantFolderRegexes = [];
 
     protected FilePairer()
     {
     }
 
-    protected FilePairer(string redundantFilesFolderPath)
+    protected FilePairer(params IEnumerable<object> redundantFolderSpecs)
     {
-        _redundantFilesFolderPath = redundantFilesFolderPath;
+        foreach (var folderSpec in redundantFolderSpecs)
+        {
+            switch (folderSpec)
+            {
+                case string folderPath:
+                    _redundantFolderPaths.Add(folderPath);
+                    break;
+
+                case Regex folderRegex:
+                    _redundantFolderRegexes.Add(folderRegex);
+                    break;
+
+                case null:
+                    break;
+
+                default:
+                    throw new ArgumentException("Strings or Regexes only, please", nameof(redundantFolderSpecs));
+            }
+        }
     }
 
     public virtual IEnumerable<FileInfoPairing> PairFiles(IEnumerable<FileInfo> fileInfos)
     {
-        if (_redundantFilesFolderPath == null)
+        if (_redundantFolderPaths.Count == 0 && _redundantFolderRegexes.Count == 0)
         {
             return PairAllFiles(fileInfos);
         }
 
         var fileInfosByRedundancy = fileInfos
-            .GroupBy(x => x.DirectoryName == _redundantFilesFolderPath)
+            .GroupBy(x => IsRedundantFolder(x.DirectoryName))
             .ToDictionary(
                 x => x.Key,
                 x => x.ToArray());
@@ -40,6 +61,11 @@ internal abstract class FilePairer : IFilePairer
         {
             return PairFiles(fileInfosToPair, SkipI);
         }
+    }
+
+    private bool IsRedundantFolder(string? directoryName)
+    {
+        return directoryName != null && (_redundantFolderPaths.Contains(directoryName) || _redundantFolderRegexes.Any(x => x.IsMatch(directoryName)));
     }
 
     private static IEnumerable<FileInfo> SkipI(IEnumerable<FileInfo> f, int i)

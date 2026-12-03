@@ -13,7 +13,8 @@ internal abstract class ImageMagickImageComparer(
 {
     private static bool _comparisonCacheIsDisposed;
 
-    private static readonly Cache<(string, string, ErrorMetric), ImageComparisonResult> CachedComparisons = new ComparisonCache();
+    private static readonly Cache<(string, string, ErrorMetric), ImageComparisonResult> CachedComparisons =
+        new ComparisonCache();
 
     public void Dispose()
     {
@@ -33,12 +34,33 @@ internal abstract class ImageMagickImageComparer(
         }
     }
 
-    public async Task<ImageComparisonResult> CompareAsync(string image1FullName, string image2FullName, CancellationToken cancellationToken)
+    public async Task<ImageComparisonResult> CompareAsync(
+        string image1FullName,
+        string image2FullName,
+        CancellationToken cancellationToken)
     {
+        if (image1FullName.Equals(image2FullName, StringComparison.OrdinalIgnoreCase))
+        {
+            return ImageComparisonResult.Identical;
+        }
+
+        if (!await CanCompareAsync(image1FullName, image2FullName, cancellationToken))
+        {
+            return new ImageComparisonResult { Type = ImageComparisonResultType.NoMatch };
+        }
+
         return await CachedComparisons.GetOrCreateAsync(
             (image1FullName, image2FullName, comparisonErrorMetric),
             k => CompareAsyncImpl(k.Item1, k.Item2, comparisonErrorMetric, cancellationToken),
             cancellationToken);
+    }
+
+    protected virtual Task<bool> CanCompareAsync(
+        string image1FullName,
+        string image2FullName,
+        CancellationToken cancellationToken)
+    {
+        return Task.FromResult(true);
     }
 
     protected abstract void DecorateImage(MagickImage image);
@@ -50,7 +72,7 @@ internal abstract class ImageMagickImageComparer(
         return imageToRotate;
     }
 
-    private static (MagickImage, MagickImage) Scale(MagickImage image1, MagickImage image2)
+    protected virtual (MagickImage, MagickImage) Scale(MagickImage image1, MagickImage image2)
     {
         if (image1.Width == image2.Width && image1.Height == image2.Height)
         {
@@ -63,7 +85,8 @@ internal abstract class ImageMagickImageComparer(
 
         var scaledImage = (MagickImage)(scaleImage1 ? image1.Clone() : image2.Clone());
         var imageToCopy = scaleImage1 ? image2 : image1;
-        scaledImage.Scale(new MagickGeometry(imageToCopy.Width, imageToCopy.Height) { FillArea = true, IgnoreAspectRatio = true });
+        scaledImage.Scale(new MagickGeometry(imageToCopy.Width, imageToCopy.Height)
+            { FillArea = true, IgnoreAspectRatio = true });
 
         return scaleImage1 ? (scaledImage, imageToCopy) : (imageToCopy, scaledImage);
     }
@@ -86,29 +109,25 @@ internal abstract class ImageMagickImageComparer(
             rotationAngles.Add(90);
             rotationAngles.Add(270);
         }
-        
+
         return rotationAngles;
     }
-    
-    private static async Task<MagickImage> CreateImageAsync(string imageFullName)
+
+    protected virtual async Task<MagickImage> CreateImageAsync(string imageFullName)
     {
         var magickImage = new MagickImage(imageFullName);
         magickImage.ColorSpace = ColorSpace.Luv;
         return await Task.FromResult(magickImage);
     }
-    private async Task<ImageComparisonResult> CompareAsyncImpl(string image1FullName, string image2FullName, ErrorMetric errorMetric, CancellationToken cancellationToken)
-    {
-        if (image1FullName == image2FullName)
-        {
-            return ImageComparisonResult.Identical;
-        }
 
+    private async Task<ImageComparisonResult> CompareAsyncImpl(string image1FullName, string image2FullName,
+        ErrorMetric errorMetric, CancellationToken cancellationToken)
+    {
         try
         {
-            var baseName1 = Path.GetFileNameWithoutExtension(image1FullName);
-            var baseName2 = Path.GetFileNameWithoutExtension(image2FullName);
-            var sameFileName = baseName1.Length > 3 && baseName2.Length > 3 && (baseName1.Contains(baseName2, StringComparison.OrdinalIgnoreCase) || baseName2.Contains(baseName1, StringComparison.OrdinalIgnoreCase));
-            var maxDistortion = sameFileName ? maxDistortionSameFileName : maxDistortionDifferentFileNames;
+            var maxDistortion = FileNamesAreNested(image1FullName, image2FullName)
+                ? maxDistortionSameFileName
+                : maxDistortionDifferentFileNames;
 
             var image1 = await cache.GetOrCreateAsync(
                 image1FullName,
@@ -135,7 +154,9 @@ internal abstract class ImageMagickImageComparer(
                     return new ImageMagickImageComparisonResult
                     {
                         ColorFuzz = scaledImage1.ColorFuzz,
-                        Type = distortion <= maxDistortion ? ImageComparisonResultType.PartialMatch : ImageComparisonResultType.NoMatch,
+                        Type = distortion <= maxDistortion
+                            ? ImageComparisonResultType.PartialMatch
+                            : ImageComparisonResultType.NoMatch,
                         Channels = comparisonChannels,
                         ErrorMetric = comparisonErrorMetric,
                         Distortion = distortion
@@ -160,8 +181,17 @@ internal abstract class ImageMagickImageComparer(
         return distortion;
     }
 
+    protected static bool FileNamesAreNested(string image1FullName, string image2FullName)
+    {
+        var baseName1 = Path.GetFileNameWithoutExtension(image1FullName);
+        var baseName2 = Path.GetFileNameWithoutExtension(image2FullName);
+        return (baseName2.Length > 3 && baseName1.Contains(baseName2, StringComparison.OrdinalIgnoreCase)) ||
+               (baseName1.Length > 3 && baseName2.Contains(baseName1, StringComparison.OrdinalIgnoreCase));
+    }
+
     private class ComparisonCache()
-        : Cache<(string, string, ErrorMetric), ImageComparisonResult>(new SemaphoreSlimCache<(string, string, ErrorMetric)>())
+        : Cache<(string, string, ErrorMetric), ImageComparisonResult>(
+            new SemaphoreSlimCache<(string, string, ErrorMetric)>())
     {
         public override Task<ImageComparisonResult> GetOrCreateAsync(
             (string, string, ErrorMetric) key,
