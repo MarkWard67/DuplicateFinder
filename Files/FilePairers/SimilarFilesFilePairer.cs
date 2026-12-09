@@ -63,6 +63,7 @@ internal class SimilarFilesFilePairer : FilePairer
             fileInfoArray = fileInfoArray.Where(x => !fileNamesToIgnore.Contains(x.FullName)).ToArray();
         }
 
+        //////////// - This adds too much. we need to add every pair of files not already paired.
         //////////result.AddRange(base.PairFiles(fileInfoArray));
         return result;
     }

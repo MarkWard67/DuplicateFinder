@@ -14,10 +14,22 @@ using DuplicateFinder.Folders.FolderFinders;
 using DuplicateFinder.Images.ImageComparers;
 using DuplicateFinder.Images.ImageHashes;
 using DuplicateFinder.Reporters;
+using ImageMagick;
 using TextCopy;
 
+var xx = new ImageMagickLuminanceErrorImageHashCalculator(16);
+var hashxx = xx.Calculate(
+    new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg"),
+    false);
+
+var xxx = new ImageMagickColourAndLuminanceErrorImageHashCalculator(16);
+var hashxxx = xxx.Calculate(
+    new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg"),
+    false);
+
+
 //////////using var img = new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg");
-//////////img.ColorSpace = ColorSpace.Gray;
+//////////img.ColorSpace = ColorSpace.Grey;
 //////////img.Scale(new MagickGeometry(16, 25) { FillArea = false, IgnoreAspectRatio = false });
 //////////img.Write(@"C:\temp\output.jpg");
 
@@ -71,7 +83,7 @@ using var imageComparer = new ImageMagickFallbackImageComparer(
         0.05,
         0.02,
         new ImageMagickImageCache(), // Separate cache for this comparer as it uses a different color space and scaling
-        new ImageMagickLuminanceErrorImageHash(16)) //new ImageMagickColourErrorImageHash(16))) 
+        new ImageMagickColourAndLuminanceErrorImageHashCalculator(16)) //new ImageMagickColourErrorImageHash(16))) 
 ]);
 
 //////////var xxx = imageComparer.Compare(

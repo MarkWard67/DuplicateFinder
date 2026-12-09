@@ -8,7 +8,7 @@ internal class ImageMagickCustomPerceptualHashImageComparer(
     double maxDistortionSameFileName,
     double maxDistortionDifferentFileNames,
     ICache<string, MagickImage> cache,
-    IImageMagickImageHash imageHash)
+    IImageMagickImageHashCalculator imageHashCalculator)
     : ImageMagickImageComparer(
         maxDistortionSameFileName,
         maxDistortionDifferentFileNames,
@@ -54,12 +54,18 @@ internal class ImageMagickCustomPerceptualHashImageComparer(
 
     protected override Task<MagickImage> CreateImageAsync(string imageFullName)
     {
-        var magickImage = (MagickImage)new MagickImage(imageFullName).Clone();
-        magickImage.ColorSpace = ColorSpace.Gray;
+        var image = new MagickImage(imageFullName);
+        image = imageHashCalculator.PrepareImage(image);
+        return Task.FromResult(image);
 
-        var geometry = CreateScaleGeometry(magickImage);
-        magickImage.Scale(geometry);
-        return Task.FromResult(magickImage);
+
+
+        //////////var magickImage = (MagickImage)new MagickImage(imageFullName).Clone();
+        //////////magickImage.ColorSpace = ColorSpace.Gray;
+
+        //////////var geometry = CreateScaleGeometry(magickImage);
+        //////////magickImage.Scale(geometry);
+        //////////return Task.FromResult(magickImage);
     }
 
     protected override double CalculateDistortion(MagickImage image1, MagickImage image2, ErrorMetric errorMetric)
@@ -71,12 +77,12 @@ internal class ImageMagickCustomPerceptualHashImageComparer(
 
         var perceptualHashTask1 = _cache.GetOrCreateAsync(
             image1.FileName!,
-            _ => Task.FromResult(imageHash.Calculate(image1)),
+            _ => Task.FromResult(imageHashCalculator.Calculate(image1, image1.FileName == null)),
             CancellationToken.None);
 
         var perceptualHashTask2 = _cache.GetOrCreateAsync(
             image2.FileName!,
-            _ => Task.FromResult(imageHash.Calculate(image2)),
+            _ => Task.FromResult(imageHashCalculator.Calculate(image2, image2.FileName == null)),
             CancellationToken.None);
 
         Task.WaitAll(perceptualHashTask1, perceptualHashTask2);
@@ -101,5 +107,5 @@ internal class ImageMagickCustomPerceptualHashImageComparer(
     }
 
     private class PerceptualHashCache()
-        : Cache<string, IImageHash>(new SemaphoreSlimCache<string>());
+        : Cache<string, IImageHashValue>(new SemaphoreSlimCache<string>());
 }

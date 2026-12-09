@@ -1,18 +1,18 @@
 ﻿namespace DuplicateFinder.Images.ImageHashes;
 
-internal abstract class ImageHash<T>(T value) : IImageHash where T : notnull
+internal abstract class ImageHashValue<T>(T value) : IImageHashValue where T : notnull
 {
     public T TypedValue { get; } = value;
     public object Value { get; } = value;
 
-    public double SumSquaredDistance(IImageHash other)
+    public double SumSquaredDistance(IImageHashValue other)
     {
         return other.Value is T typedHash
             ? SumSquaredDistance(typedHash)
             : throw new ArgumentException("Invalid hash type");
     }
 
-    public double MeanSquaredDistance(IImageHash other)
+    public double MeanSquaredDistance(IImageHashValue other)
     {
         return other.Value is T typedHash
             ? MeanSquaredDistance(typedHash)

@@ -1,18 +1,13 @@
 ﻿namespace DuplicateFinder.Images.ImageHashes;
 
-internal class ByteArrayImageHash(byte[][] value) : ImageHash<byte[][]>(value)
+internal class ByteArrayImageHashValue(byte[][] value) : ImageHashValue<byte[][]>(value)
 {
     public override double SumSquaredDistance(byte[][] other)
     {
-        if (this.TypedValue.Length != other.Length)
-        {
-            throw new ArgumentException("Incompatible image hash lengths");
-        }
-
-        var defaultIfEmpty = this.TypedValue.Max(x => x.Length);
+        var defaultIfEmpty = TypedValue.Max(x => x.Length);
 
         return (
-                from b1 in this.TypedValue
+                from b1 in TypedValue
                 from b2 in other
                 select (b1, b2)
             )
@@ -45,7 +40,7 @@ internal class ByteArrayImageHash(byte[][] value) : ImageHash<byte[][]>(value)
     {
         var sum = SumSquaredDistance(other);
 
-        var size = this.TypedValue.Max(x => x.Length);
-        return (double)sum / size;
+        var size = TypedValue.Max(x => x.Length);
+        return sum / size;
     }
 }
