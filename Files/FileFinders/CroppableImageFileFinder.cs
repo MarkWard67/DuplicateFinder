@@ -30,7 +30,7 @@ internal class CroppableImageFileFinder(
 
         var croppableFileInfos = fileInfos
             .AsParallel()
-            .WithDegreeOfParallelism(Environment.ProcessorCount)
+            .WithDegreeOfParallelism(1) //Environment.ProcessorCount)
             .Select(x => new { FileInfo = x, Image = CreateImage(x.FullName) })
             .Where(x => x.Image != null)
             .Select(x =>

@@ -3,7 +3,7 @@ using DuplicateFinder.Files.FileGroupers;
 using DuplicateFinder.Files.FileGroupings;
 using DuplicateFinder.Files.FileHashers;
 using DuplicateFinder.Files.FilePairers;
-using DuplicateFinder.ImageComparers;
+using DuplicateFinder.Images.ImageComparers;
 using DuplicateFinder.Reporters;
 
 namespace DuplicateFinder.FileGroupingReporters;

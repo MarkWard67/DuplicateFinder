@@ -1,6 +1,6 @@
 ﻿using DuplicateFinder.Reporters;
 
-namespace DuplicateFinder.ImageComparers;
+namespace DuplicateFinder.Images.ImageComparers;
 
 internal record ImageComparisonResult : ICsvReportable
 {

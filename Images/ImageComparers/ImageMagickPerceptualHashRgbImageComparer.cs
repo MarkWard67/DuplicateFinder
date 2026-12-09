@@ -1,7 +1,8 @@
 ﻿using DuplicateFinder.Caches;
+
 using ImageMagick;
 
-namespace DuplicateFinder.ImageComparers;
+namespace DuplicateFinder.Images.ImageComparers;
 
 internal class ImageMagickPerceptualHashRgbImageComparer(
     double maxDistortionSameFileName,

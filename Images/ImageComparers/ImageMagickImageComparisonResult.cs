@@ -1,7 +1,8 @@
 ﻿using DuplicateFinder.Reporters;
+
 using ImageMagick;
 
-namespace DuplicateFinder.ImageComparers;
+namespace DuplicateFinder.Images.ImageComparers;
 
 internal record ImageMagickImageComparisonResult : ImageComparisonResult
 {

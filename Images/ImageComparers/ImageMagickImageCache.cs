@@ -1,9 +1,11 @@
 ﻿using DuplicateFinder.Caches;
+
 using ImageMagick;
+
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Primitives;
 
-namespace DuplicateFinder.ImageComparers;
+namespace DuplicateFinder.Images.ImageComparers;
 
 internal class ImageMagickImageCache() : Cache<string, MagickImage>(new SemaphoreSlimCache<string>())
 {

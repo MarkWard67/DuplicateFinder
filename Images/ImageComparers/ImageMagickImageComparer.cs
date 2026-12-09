@@ -1,7 +1,8 @@
 ﻿using DuplicateFinder.Caches;
+
 using ImageMagick;
 
-namespace DuplicateFinder.ImageComparers;
+namespace DuplicateFinder.Images.ImageComparers;
 
 internal abstract class ImageMagickImageComparer(
     double maxDistortionSameFileName,
@@ -116,7 +117,7 @@ internal abstract class ImageMagickImageComparer(
     protected virtual async Task<MagickImage> CreateImageAsync(string imageFullName)
     {
         var magickImage = new MagickImage(imageFullName);
-        magickImage.ColorSpace = ColorSpace.Luv;
+        ////////// magickImage.ColorSpace = ColorSpace.Luv;
         return await Task.FromResult(magickImage);
     }
 

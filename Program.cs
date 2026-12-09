@@ -11,7 +11,8 @@ using DuplicateFinder.Files.FileIncluders;
 using DuplicateFinder.Files.FilePairers;
 using DuplicateFinder.Folders;
 using DuplicateFinder.Folders.FolderFinders;
-using DuplicateFinder.ImageComparers;
+using DuplicateFinder.Images.ImageComparers;
+using DuplicateFinder.Images.ImageHashes;
 using DuplicateFinder.Reporters;
 using TextCopy;
 
@@ -69,7 +70,8 @@ using var imageComparer = new ImageMagickFallbackImageComparer(
     new ImageMagickCustomPerceptualHashImageComparer(
         0.05,
         0.02,
-        new ImageMagickImageCache()) // Separate cache for this comparer as it uses a different color space and scaling
+        new ImageMagickImageCache(), // Separate cache for this comparer as it uses a different color space and scaling
+        new ImageMagickLuminanceErrorImageHash(16)) //new ImageMagickColourErrorImageHash(16))) 
 ]);
 
 //////////var xxx = imageComparer.Compare(

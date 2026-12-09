@@ -1,4 +1,4 @@
-﻿namespace DuplicateFinder.ImageComparers;
+﻿namespace DuplicateFinder.Images.ImageComparers;
 
 internal class ImageMagickFallbackImageComparer(IEnumerable<ImageMagickImageComparer> imageComparers)
     : IImageComparer

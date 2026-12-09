@@ -1,4 +1,4 @@
-﻿namespace DuplicateFinder.ImageComparers;
+﻿namespace DuplicateFinder.Images.ImageComparers;
 
 internal enum ImageComparisonResultType
 {

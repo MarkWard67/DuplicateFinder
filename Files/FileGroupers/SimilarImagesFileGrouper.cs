@@ -3,7 +3,7 @@
 using DuplicateFinder.Files.FileGroupings;
 using DuplicateFinder.Files.FileHashers;
 using DuplicateFinder.Files.FilePairers;
-using DuplicateFinder.ImageComparers;
+using DuplicateFinder.Images.ImageComparers;
 
 namespace DuplicateFinder.Files.FileGroupers;
 
@@ -98,7 +98,7 @@ internal class SimilarImagesFileGrouper(
                 var similarFileTasks =
                     potentialFileInfo2
                         .AsParallel()
-                        .WithDegreeOfParallelism(Environment.ProcessorCount)
+                        .WithDegreeOfParallelism(1) //Environment.ProcessorCount)
                         .Select(async f =>
                         {
                             if (cancellationToken.IsCancellationRequested || filesToIgnore.ContainsKey(f.FullName))
