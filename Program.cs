@@ -10,6 +10,7 @@ using DuplicateFinder.Files.FileHashers;
 using DuplicateFinder.Files.FileIncluders;
 using DuplicateFinder.Files.FilePairers;
 using DuplicateFinder.Folders;
+using DuplicateFinder.Folders.FolderExcluders;
 using DuplicateFinder.Folders.FolderFinders;
 using DuplicateFinder.Images.ImageComparers;
 using DuplicateFinder.Images.ImageHashes;
@@ -17,15 +18,23 @@ using DuplicateFinder.Reporters;
 using ImageMagick;
 using TextCopy;
 
-var xx = new ImageMagickLuminanceErrorImageHashCalculator(16);
-var hashxx = xx.Calculate(
-    new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg"),
-    false);
+//////////var xx = new ImageMagickGreyErrorImageHashCalculator(16);
+//////////var hashl1 = xx.Calculate(
+//////////    new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg"),
+//////////    false);
+//////////var hashl2 = xx.Calculate(
+//////////    new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.AutoEqualised.jpg"),
+//////////    false);
+//////////var diff1 = hashl1.MeanSquaredDistance(hashl2);
 
-var xxx = new ImageMagickColourAndLuminanceErrorImageHashCalculator(16);
-var hashxxx = xxx.Calculate(
-    new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg"),
-    false);
+//////////var xxx = new ImageMagickColourErrorImageHashCalculator(16);
+//////////var hashcl1 = xxx.Calculate(
+//////////    new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg"),
+//////////    false);
+//////////var hashcl2 = xxx.Calculate(
+//////////    new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.AutoEqualised.jpg"),
+//////////    false);
+//////////var diff2 = hashcl1.MeanSquaredDistance(hashcl2);
 
 
 //////////using var img = new MagickImage(@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg");
@@ -49,7 +58,8 @@ var commandType = GetCommandType();
 var folderFinder = new FolderFinder(
     [Path.Combine(rootFolder, @"Other computers\Office PC")],
     "*",
-    true);
+    true,
+    new SpecificFolderExcluder(Path.Combine(rootFolder, @"Other computers\Office PC\Photos\From Google Photos 20261001"))); // temporary 10-Dec-2026
 var fileIncluder = new FileExtensionFileIncluder(".jpg", ".png", ".gif", ".dng");
 var fileExcluder = new FileNameFileExcluder(
     "Report.jpg",
@@ -83,8 +93,18 @@ using var imageComparer = new ImageMagickFallbackImageComparer(
         0.05,
         0.02,
         new ImageMagickImageCache(), // Separate cache for this comparer as it uses a different color space and scaling
-        new ImageMagickColourAndLuminanceErrorImageHashCalculator(16)) //new ImageMagickColourErrorImageHash(16))) 
+        new ImageMagickGreyErrorImageHashCalculator(16)),
+    new ImageMagickCustomPerceptualHashImageComparer(
+        0.05,
+        0.02,
+        new ImageMagickImageCache(), // Separate cache for this comparer as it uses a different color space and scaling
+        new ImageMagickColourErrorImageHashCalculator(16)) //new ImageMagickColourErrorImageHash(16))) 
 ]);
+
+//////////var comparison = imageComparer.CompareAsync(
+//////////    @"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.jpg",
+//////////    @"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19-03.AutoEqualised.jpg",
+//////////    CancellationToken.None).GetAwaiter().GetResult();
 
 //////////var xxx = imageComparer.Compare(
 //////////@"G:\Other computers\Office PC\Photos\From Google Photos 20261001\2016-02-21 12-19.jpg",
@@ -215,7 +235,7 @@ static void OnProgressUpdate(object? sender, string e)
 
 static CommandType GetCommandType()
 {
-    return CommandType.DeleteSimilarFilesWithinSpecificFolders;
+    return CommandType.FindSimilarFilesWithinFolders;
 }
 
 static void ExtractZipFiles(string zipFileSpec)

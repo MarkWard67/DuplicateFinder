@@ -15,7 +15,7 @@ internal class DictionaryOfByteArrayImageHashValue<T>(Dictionary<T, byte[][]> va
 
         return keys
             .AsParallel()
-            .WithDegreeOfParallelism(1) //Environment.ProcessorCount)
+            .WithDegreeOfParallelism(Globals.DegreeOfParallelism)
             .Select(k =>
             {
                 var h1 = new ByteArrayImageHashValue(TypedValue[k]);

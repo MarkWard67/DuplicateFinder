@@ -98,7 +98,7 @@ internal class SimilarImagesFileGrouper(
                 var similarFileTasks =
                     potentialFileInfo2
                         .AsParallel()
-                        .WithDegreeOfParallelism(1) //Environment.ProcessorCount)
+                        .WithDegreeOfParallelism(Globals.DegreeOfParallelism) 
                         .Select(async f =>
                         {
                             if (cancellationToken.IsCancellationRequested || filesToIgnore.ContainsKey(f.FullName))

@@ -9,7 +9,8 @@ internal class SimilarFilesFilePairer : FilePairer
         _filePairers =
         [
             new FileNameFilePairer(),
-            new FilePartialNameFilePairer()
+            new FilePartialNameFilePairer(),
+            new FileNameWordsFilePairer()
         ];
     }
 
@@ -38,14 +39,14 @@ internal class SimilarFilesFilePairer : FilePairer
         var result = new List<FileInfoPairing>();
 
         var fileInfoArray = fileInfos.ToArray();
-        var fileNamesToIgnore = new HashSet<string>();
+        var pairedFileNames = new HashSet<string>();
 
         foreach (var filePairer in _filePairers)
         {
             var pairings = filePairer.PairFiles(fileInfoArray).ToList();
             result.AddRange(pairings);
 
-            var pairedFileNames = pairings
+            var loopPairedFileNames = pairings
                 .SelectMany(x =>
                 {
                     var ret = new List<FileInfo> { x.MasterFileInfo };
@@ -55,16 +56,18 @@ internal class SimilarFilesFilePairer : FilePairer
                 .Select(f => f.FullName)
                 .Distinct();
 
-            foreach (var pairedFileName in pairedFileNames)
+            foreach (var pairedFileName in loopPairedFileNames)
             {
-                fileNamesToIgnore.Add(pairedFileName);
+                pairedFileNames.Add(pairedFileName);
             }
 
-            fileInfoArray = fileInfoArray.Where(x => !fileNamesToIgnore.Contains(x.FullName)).ToArray();
+            fileInfoArray = fileInfoArray.Where(x => !pairedFileNames.Contains(x.FullName)).ToArray();
         }
 
-        //////////// - This adds too much. we need to add every pair of files not already paired.
-        //////////result.AddRange(base.PairFiles(fileInfoArray));
+        // These two lines were uncommented 10-Dec-2026
+        var unpairedFileNames = fileInfoArray.Where(x => !pairedFileNames.Contains(x.FullName));
+        result.AddRange(base.PairFiles(unpairedFileNames));
+
         return result;
     }
 

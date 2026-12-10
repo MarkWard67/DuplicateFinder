@@ -9,14 +9,14 @@ internal abstract class ImageHashValue<T>(T value) : IImageHashValue where T : n
     {
         return other.Value is T typedHash
             ? SumSquaredDistance(typedHash)
-            : throw new ArgumentException("Invalid hash type");
+            : throw new ArgumentException("Incompatible hash type");
     }
 
     public double MeanSquaredDistance(IImageHashValue other)
     {
         return other.Value is T typedHash
             ? MeanSquaredDistance(typedHash)
-            : throw new ArgumentException("Invalid hash type");
+            : throw new ArgumentException("Incompatible hash type");
     }
 
     public abstract double SumSquaredDistance(T other);

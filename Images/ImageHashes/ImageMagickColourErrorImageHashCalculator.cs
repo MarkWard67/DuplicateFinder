@@ -2,13 +2,12 @@
 
 namespace DuplicateFinder.Images.ImageHashes;
 
-internal class ImageMagickColourAndLuminanceErrorImageHashCalculator(uint hashRectangleSize)
+internal class ImageMagickColourErrorImageHashCalculator(uint hashRectangleSize)
     : ImageMagickValueErrorImageHashCalculator(
         hashRectangleSize,
         HashChannel.Red,
         HashChannel.Green,
-        HashChannel.Blue,
-        HashChannel.Grey)
+        HashChannel.Blue)
 {
     public override MagickImage PrepareImage(MagickImage image)
     {

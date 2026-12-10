@@ -4,7 +4,15 @@ internal class ByteArrayImageHashValue(byte[][] value) : ImageHashValue<byte[][]
 {
     public override double SumSquaredDistance(byte[][] other)
     {
-        var defaultIfEmpty = TypedValue.Max(x => x.Length);
+        if (other.Length == 0)
+        {
+            return TypedValue.Sum(x => x.Length);
+        }
+
+        if (this.TypedValue.Length == 0)
+        {
+            return other.Sum(x => x.Length);
+        }
 
         return (
                 from b1 in TypedValue
@@ -12,27 +20,46 @@ internal class ByteArrayImageHashValue(byte[][] value) : ImageHashValue<byte[][]
                 select (b1, b2)
             )
             .AsParallel()
-            .WithDegreeOfParallelism(1) //Environment.ProcessorCount)
+            .WithDegreeOfParallelism(Globals.DegreeOfParallelism) 
             .Select(x =>
             {
                 var (b1, b2) = x;
                 return SumSquaredDistance(b1, b2);
             })
             .TakeWhile(x => x != 0)
-            .DefaultIfEmpty(defaultIfEmpty)
+            .DefaultIfEmpty(0)
             .Min();
     }
 
     private static int SumSquaredDistance(byte[] hash1, byte[] hash2)
     {
-        if (hash1.Length != hash2.Length)
+        if (hash1.Length == 0 && hash2.Length == 0)
         {
-            throw new ArgumentException("Incompatible image hash lengths");
+            return 0;
         }
 
-        return Enumerable.Range(0, hash1.Length)
-            .Select(x => hash1[x] - hash2[x])
-            .Select(x => x * x)
+        return Enumerable.Range(0, Math.Max(hash1.Length, hash2.Length))
+            .Select(x =>
+            {
+                int diff;
+
+                if (x >= hash1.Length)
+                {
+                    diff = 0;
+                }
+                else
+                {
+                    diff = hash1[x];
+                }
+
+                if (x < hash2.Length)
+                {
+
+                    diff -= hash2[x];
+                }
+
+                return diff * diff; 
+            })
             .Sum();
     }
 

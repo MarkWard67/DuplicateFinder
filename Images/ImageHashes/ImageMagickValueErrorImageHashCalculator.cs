@@ -1,4 +1,5 @@
-﻿using ImageMagick;
+﻿using System.Collections.Concurrent;
+using ImageMagick;
 
 namespace DuplicateFinder.Images.ImageHashes;
 
@@ -53,18 +54,45 @@ internal abstract class ImageMagickValueErrorImageHashCalculator(
                 select (x, y))
             .ToList();
 
-        var hashes = new Dictionary<HashChannel, byte[][]>();
-        foreach (var channel in _channels)
+        var channelOrigins = 
+            from c in _channels
+            from o in origins
+            select (c, o);
+
+        var hashes = 
+            channelOrigins
+                .AsParallel()
+                .WithDegreeOfParallelism(Globals.DegreeOfParallelism)
+                .Select(x =>
+                {
+                    var (c, o) = x;
+                    return new
+                    {
+                        Channel = c,
+                        Hashes = Calculate(pixelValues, o, c)
+                    };
+                })
+                .GroupBy(x => x.Channel)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Select(x => x.Hashes).ToArray());
+
+        return CreateFinalHash(hashes);
+    }
+
+    protected virtual IImageHashValue CreateFinalHash(Dictionary<HashChannel, byte[][]> hashes)
+    {
+        if (hashes.Count == 1)
         {
-            var channelHashes = origins.AsParallel().WithDegreeOfParallelism(1).Select(o => Calculate(pixelValues, o, channel)).ToArray();
-            hashes.Add(channel, channelHashes);
+            // Optional, but means less data being thrown around in memory downstream.
+            return new ByteArrayImageHashValue(hashes[hashes.Keys.First()]);
         }
 
         return new DictionaryOfByteArrayImageHashValue<HashChannel>(hashes);
     }
 
     private byte[] Calculate(
-        Dictionary<(int x, int y), Dictionary<HashChannel, byte>> pixelChannelValues,
+        ConcurrentDictionary<(int x, int y), ConcurrentDictionary<HashChannel, byte>> pixelChannelValues,
         (int x, int y) origin,
         HashChannel channel)
     {
@@ -82,61 +110,58 @@ internal abstract class ImageMagickValueErrorImageHashCalculator(
         return values.Select(l => l >= midValue ? (byte)1 : (byte)0).ToArray();
     }
 
-    private Dictionary<(int x, int y), Dictionary<HashChannel, byte>> GetPixelValues(MagickImage preparedImage)
+    private ConcurrentDictionary<(int x, int y), ConcurrentDictionary<HashChannel, byte>> GetPixelValues(MagickImage preparedImage)
     {
         var pixelCollection = preparedImage.GetPixels();
 
-        var result = new Dictionary<(int x, int y), Dictionary<HashChannel, byte>>();
+        var result = new ConcurrentDictionary<(int x, int y), ConcurrentDictionary<HashChannel, byte>>();
         for (var y = 0; y < preparedImage.Height; y++)
         {
             for (var x = 0; x < preparedImage.Width; x++)
             {
-                if (!result.TryGetValue((x, y), out var imageChannelValues))
-                {
-                    imageChannelValues = new Dictionary<HashChannel, byte>();
-                    result.Add((x, y), imageChannelValues);
-                }
-
+                var point = (x, y);
                 var pixel = pixelCollection.GetPixel(x, y);
                 var pixelChannelValues = GetPixelValues(pixel);
 
                 if (_channels.Any(c => !pixelChannelValues.ContainsKey(c)))
                 {
-                    throw new InvalidOperationException($"Pixel ({x}, {y}) is missing values for one or more channels");
+                    throw new InvalidOperationException($"Pixel ({point}) is missing values for one or more channels");
                 }
 
-                foreach (var channel in _channels)
-                {
-                    imageChannelValues.Add(channel, pixelChannelValues[channel]);
-                }
+                result[point] = pixelChannelValues;
             }
         }
 
         return result;
     }
 
-    protected virtual Dictionary<HashChannel, byte> GetPixelValues(IPixel<byte> pixel)
+    protected virtual ConcurrentDictionary<HashChannel, byte> GetPixelValues(IPixel<byte> pixel)
     {
         var lazyColour = new Lazy<IMagickColor<byte>?>(pixel.ToColor);
 
-        var result = new Dictionary<HashChannel, byte>();
+        var result = new ConcurrentDictionary<HashChannel, byte>();
         foreach (var channel in _channels)
         {
-            if (channel == HashChannel.Red)
+            switch (channel)
             {
-                result.Add(channel, GetRed(GetColour()));
-            }
-            else if (channel == HashChannel.Green)
-            {
-                result.Add(channel, GetGreen(GetColour()));
-            }
-            else if (channel == HashChannel.Blue)
-            {
-                result.Add(channel, GetBlue(GetColour()));
-            }
-            else if (channel == HashChannel.Grey)
-            {
-                result.Add(channel, GetGrey(GetColour()));
+                case HashChannel.Red:
+                    result[channel] = GetRed(GetColour());
+                    break;
+
+                case HashChannel.Green:
+                    result[channel] = GetGreen(GetColour());
+                    break;
+
+                case HashChannel.Blue:
+                    result[channel] = GetBlue(GetColour());
+                    break;
+
+                case HashChannel.Grey:
+                    result[channel] = GetGrey(GetColour());
+                    break;
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(channel), "Unsupported channel");
             }
         }
 
