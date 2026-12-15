@@ -19,5 +19,7 @@ internal class SimilarFilesFileGroupingReporter(
     new AggregateFileGrouper(
         SimilarFileInfoGroupingFactory.Instance,
         fileGrouper,
+        new DateTakenFileGrouper(),
+        new FileNamePrefixFileGrouper(),
         new SimilarImagesFileGrouper(fileHasher, imageComparer, filePairer)),
     reporter);

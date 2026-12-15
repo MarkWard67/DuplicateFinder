@@ -28,44 +28,11 @@ internal class ImageMagickCustomPerceptualHashImageComparer(
         return (image1, image2);
     }
 
-    private static MagickGeometry CreateScaleGeometry(MagickImage image)
-    {
-        uint width = 16;
-        uint height = 16;
-
-        if (image.Width == image.Height)
-        {
-        }
-        else if (image.Width > image.Height)
-        {
-            width = (uint)Math.Ceiling((double)image.Width / image.Height * 16);
-        }
-        else
-        {
-            height = (uint)Math.Ceiling((double)image.Height / image.Width * 16);
-        }
-
-        return new MagickGeometry(width, height)
-        {
-            FillArea = true,
-            IgnoreAspectRatio = false
-        };
-    }
-
     protected override Task<MagickImage> CreateImageAsync(string imageFullName)
     {
         var image = new MagickImage(imageFullName);
         image = imageHashCalculator.PrepareImage(image);
         return Task.FromResult(image);
-
-
-
-        //////////var magickImage = (MagickImage)new MagickImage(imageFullName).Clone();
-        //////////magickImage.ColorSpace = ColorSpace.Gray;
-
-        //////////var geometry = CreateScaleGeometry(magickImage);
-        //////////magickImage.Scale(geometry);
-        //////////return Task.FromResult(magickImage);
     }
 
     protected override double CalculateDistortion(MagickImage image1, MagickImage image2, ErrorMetric errorMetric)
