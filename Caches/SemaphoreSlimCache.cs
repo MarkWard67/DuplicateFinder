@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Caching.Memory;
+﻿using System.Collections.Concurrent;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace DuplicateFinder.Caches;
 
@@ -9,17 +10,35 @@ internal abstract class SemaphoreSlimCache
 
 internal class SemaphoreSlimCache<TKey> : SemaphoreSlimCache, ISemaphoreCache<TKey>
 {
-    private readonly MemoryCache _cache = new(new MemoryCacheOptions());
+    private readonly ConcurrentDictionary<string, MemoryCache> _caches = new()
+    {
+        [string.Empty] = CreateMemoryCache()
+    };
 
     public virtual async Task<SemaphoreSlim> GetOrCreateAsync(
         TKey key,
         Func<TKey, Task<SemaphoreSlim>> semaphoreFactoryAsync,
         CancellationToken cancellationToken)
     {
+        return await GetOrCreateAsync(
+            key,
+            string.Empty,
+            semaphoreFactoryAsync,
+            cancellationToken
+        );
+    }
+
+    public virtual async Task<SemaphoreSlim> GetOrCreateAsync(
+        TKey key,
+        string region,
+        Func<TKey, Task<SemaphoreSlim>> semaphoreFactoryAsync,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(key);
 
         // Fast Path: If it's a cache hit, return immediately without locking
-        if (_cache.TryGetValue(key, out SemaphoreSlim? cachedObject) && cachedObject != null)
+        var cache = GetOrCreateMemoryCacheForRegion(region);
+        if (cache.TryGetValue(key, out SemaphoreSlim? cachedObject) && cachedObject != null)
         {
             return cachedObject;
         }
@@ -31,13 +50,13 @@ internal class SemaphoreSlimCache<TKey> : SemaphoreSlimCache, ISemaphoreCache<TK
         {
             // Double-Check: Another thread might have populated the cache 
             // while this thread was waiting for the semaphore.
-            if (_cache.TryGetValue(key, out cachedObject) && cachedObject != null)
+            if (cache.TryGetValue(key, out cachedObject) && cachedObject != null)
             {
                 return cachedObject;
             }
 
             cachedObject = await semaphoreFactoryAsync(key);
-            _cache.Set(
+            cache.Set(
                 key,
                 cachedObject,
                 new MemoryCacheEntryOptions()
@@ -58,6 +77,19 @@ internal class SemaphoreSlimCache<TKey> : SemaphoreSlimCache, ISemaphoreCache<TK
 
     public void Dispose()
     {
-        _cache.Dispose();
+        foreach (var cache in _caches.Values)
+        {
+            cache.Dispose();
+        }
+    }
+
+    private MemoryCache GetOrCreateMemoryCacheForRegion(string region)
+    {
+        return _caches.GetOrAdd(region, _ => CreateMemoryCache());
+    }
+
+    private static MemoryCache CreateMemoryCache()
+    {
+        return new MemoryCache(new MemoryCacheOptions());
     }
 }

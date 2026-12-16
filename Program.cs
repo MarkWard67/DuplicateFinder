@@ -85,10 +85,11 @@ using var imageComparer = new ImageMagickFallbackImageComparer(
         0.05,
         0.02,
         imageCache),
-    //////////new ImageMagickPerceptualHashRgbImageComparer(
-    //////////    0.05,
-    //////////    0.02,
-    //////////    imageCache),
+    new ImageMagickCustomPerceptualHashImageComparer(
+        0.5,
+        0.4,
+        new ImageMagickImageCache(), // Separate cache for this comparer as it uses a different color space and scaling
+        new ImageMagickHistogramImageHashCalculator()),
     new ImageMagickCustomPerceptualHashImageComparer(
         0.05,
         0.02,

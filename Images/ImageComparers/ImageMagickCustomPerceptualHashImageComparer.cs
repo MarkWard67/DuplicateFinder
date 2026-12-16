@@ -35,13 +35,8 @@ internal class ImageMagickCustomPerceptualHashImageComparer(
         return Task.FromResult(image);
     }
 
-    protected override double CalculateDistortion(MagickImage image1, MagickImage image2, ErrorMetric errorMetric)
+    protected override double CalculateDistortion(MagickImage image1, MagickImage image2, ErrorMetric _)
     {
-        if (errorMetric != ErrorMetric.Undefined)
-        {
-            return base.CalculateDistortion(image1, image2, errorMetric);
-        }
-
         var perceptualHashTask1 = _cache.GetOrCreateAsync(
             image1.FileName!,
             _ => Task.FromResult(imageHashCalculator.Calculate(image1, image1.FileName == null)),

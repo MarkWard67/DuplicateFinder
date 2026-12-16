@@ -26,10 +26,48 @@ internal class DateTakenFileGrouper : IFileGrouper
         IFileInfoGroupingFactory groupingFactory,
         FileInfoGroupingKey? key = null)
     {
-        var result = fileInfos
-            .GroupBy(GetDateTaken)
+        var fileInfoArray = fileInfos.ToArray();
+
+        var filesAndDates = fileInfoArray
+            .Select(x => new
+            {
+                FileInfo = x,
+                DateTaken = GetDateTaken(x)
+            })
+            .ToList();
+
+        var dates = filesAndDates
+            .Where(x => x.DateTaken.HasValue)
+            .Select(x => x.DateTaken!.Value)
+            .Distinct()
+            .ToHashSet();
+
+        if (dates.Count == 0)
+        {
+            return
+            [
+                groupingFactory.CreateFileInfoGrouping(
+                    fileInfoArray,
+                    key)
+            ];
+        }
+
+        var groupableValues = dates
+            .Select(d => new
+            {
+                Date = d,
+                Files = filesAndDates
+                    .Where(x => x.DateTaken == null || x.DateTaken == d)
+                    .Select(x => x.FileInfo)
+                    .ToArray()
+            })
+            .ToList();
+
+        var result = 
+            groupableValues
+            .GroupBy(x => x.Date)
             .Select(g => groupingFactory.CreateFileInfoGrouping(
-                g,
+                g.SelectMany(x => x.Files),
                 FileInfoGroupingKey.Extend(key, g.Key)))
             .ToArray();
         return result;
@@ -40,7 +78,7 @@ internal class DateTakenFileGrouper : IFileGrouper
         // TODO release managed resources here
     }
 
-    private static string GetDateTaken(FileInfo fileInfo)
+    private static DateTime? GetDateTaken(FileInfo fileInfo)
     {
         foreach (var regex in DateRegexes)
         {
@@ -68,9 +106,9 @@ internal class DateTakenFileGrouper : IFileGrouper
                 continue;
             }
 
-            return new DateTime(year, month, day).ToString("yyyy-MMM-dd");
+            return new DateTime(year, month, day);
         }
 
-        return "NoDate";
+        return null;
     }
 }
